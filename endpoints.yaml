@@ -1,0 +1,65 @@
+# Antigravity over HTTP - Endpoint Configuration
+# This file is watched for modifications and will reload automatically on changes.
+
+# Server Bind Configuration
+server:
+  host: "0.0.0.0"
+  port: 8000
+
+# Execution backend:
+# - "cli": Uses the local, pre-authenticated 'agy' CLI binary (recommended, no API key required).
+# - "sdk": Uses google.antigravity Python SDK (requires a Gemini API key).
+backend: cli
+
+# Global API Key (Optional, only used if backend is "sdk"). If empty, the GEMINI_API_KEY environment variable is used.
+api_key: ""
+
+
+
+# List of endpoints to expose
+endpoints:
+  - method: POST
+    path: /webhooks/example
+    # Supported modes: "sync" (waits for agent execution and returns text) or "background" (returns immediately with run details)
+    mode: sync
+    model: gemini-2.5-flash
+    prompt: |
+      You are an assistant receiving a webhook payload.
+      Analyze this JSON payload and summarize the event.
+      Payload: {{ json | tojson(indent=2) }}
+      Headers: {{ headers | tojson(indent=2) }}
+      
+      Respond with a brief summary of what happened.
+
+  - method: GET
+    path: /greet/{name}
+    mode: sync
+    model: gemini-2.5-flash
+    prompt: |
+      Hello agent. You are greeting a user named {{ path_params.name }}.
+      The query string was: {{ query_string }}
+      The query params were: {{ query_params | tojson }}
+      
+      Produce a creative greeting that incorporates their name and any query parameters passed.
+
+  - method: POST
+    path: /run-task
+    mode: background
+    model: gemini-2.5-flash
+    prompt: |
+      You are given a task to execute on the local system.
+      The task description from the post body is:
+      {{ body }}
+      
+      Please perform this task by using the appropriate tools.
+    # Capabilities allows setting agent execution restrictions
+    capabilities:
+      enable_subagents: true
+      enabled_tools: 
+        - run_command
+        - edit_file
+        - create_file
+        - view_file
+        - list_directory
+        - search_directory
+        - finish

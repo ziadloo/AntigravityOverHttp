@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity over HTTP - Dashboard</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(17, 24, 39, 0.7);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --accent-primary: #8b5cf6;
+            --accent-secondary: #6366f1;
+            --accent-glow: rgba(139, 92, 246, 0.35);
+            
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.2);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.2);
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.2);
+            --info: #3b82f6;
+            --info-glow: rgba(59, 130, 246, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--panel-border);
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 2.25rem;
+            height: 2.25rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            box-shadow: 0 0 15px var(--accent-glow);
+            color: white;
+        }
+
+        .logo-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, #ffffff, #d8b4fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.1rem;
+        }
+
+        nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-btn.active {
+            color: white;
+            background: rgba(139, 92, 246, 0.2);
+            border-color: rgba(139, 92, 246, 0.4);
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.1);
+        }
+
+        main {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 73px);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Container layouts for views */
+        .view-container {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .view-container.active {
+            display: flex;
+        }
+
+        /* Runs View Layout */
+        .runs-layout {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        .runs-sidebar {
+            width: 380px;
+            border-right: 1px solid var(--panel-border);
+            display: flex;
+            flex-direction: column;
+            background: rgba(15, 23, 42, 0.4);
+            height: 100%;
+        }
+
+        .sidebar-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .btn-action {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-secondary);
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .btn-action:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+        }
+
+        .runs-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .run-item {
+            padding: 1rem;
+            background: rgba(31, 41, 55, 0.3);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .run-item:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            background: rgba(31, 41, 55, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .run-item.selected {
+            background: rgba(139, 92, 246, 0.08);
+            border-color: rgba(139, 92, 246, 0.5);
+            box-shadow: inset 0 0 10px rgba(139, 92, 246, 0.05);
+        }
+
+        .run-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .run-method-path {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .method-badge {
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.25rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .method-badge.get {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .method-badge.post {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .method-badge.put {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .method-badge.delete {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .run-path {
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+
+        .run-status-badge {
+            font-size: 0.75rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .run-status-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+        .status-success::before {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .status-failed {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+        .status-failed::before {
+            background: var(--danger);
+            box-shadow: 0 0 8px var(--danger);
+        }
+
+        .status-running {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            animation: pulse-border 1.5s infinite;
+        }
+        .status-running::before {
+            background: var(--warning);
+            box-shadow: 0 0 8px var(--warning);
+            animation: pulse-dot 1.5s infinite;
+        }
+
+        .status-pending {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--info);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+        }
+        .status-pending::before {
+            background: var(--info);
+        }
+
+        @keyframes pulse-dot {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes pulse-border {
+            0% { border-color: rgba(245, 158, 11, 0.25); }
+            50% { border-color: rgba(245, 158, 11, 0.6); }
+            100% { border-color: rgba(245, 158, 11, 0.25); }
+        }
+
+        .run-item-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .runs-detail {
+            flex: 1;
+            height: 100%;
+            overflow-y: auto;
+            padding: 2rem;
+            background: rgba(11, 15, 25, 0.2);
+            position: relative;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+            gap: 1rem;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            opacity: 0.4;
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-title-section h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .detail-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .meta-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--panel-border);
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+        }
+
+        .meta-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+
+        .meta-value {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .section-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .section-header {
+            padding: 1rem 1.25rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .section-header h3 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-content {
+            padding: 1.25rem;
+            overflow-x: auto;
+        }
+
+        .code-block {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: #d1d5db;
+            background: #080c14;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid rgba(0, 0, 0, 0.3);
+            white-space: pre-wrap;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-muted);
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .tag {
+            font-size: 0.75rem;
+            padding: 0.1rem 0.35rem;
+            border-radius: 0.25rem;
+            background: rgba(139, 92, 246, 0.15);
+            color: #c084fc;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Config Editor Layout */
+        .editor-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            gap: 1.5rem;
+            overflow: hidden;
+        }
+
+        .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .editor-workspace {
+            display: flex;
+            flex: 1;
+            gap: 1.5rem;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .editor-panel {
+            flex: 3;
+            display: flex;
+            flex-direction: column;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .editor-panel-header {
+            padding: 1rem 1.25rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .editor-textarea-wrapper {
+            position: relative;
+            flex: 1;
+            display: flex;
+        }
+
+        .editor-textarea {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #080c14;
+            color: #d1d5db;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            padding: 1.5rem;
+            resize: none;
+            outline: none;
+            line-height: 1.6;
+        }
+
+        .editor-sidebar {
+            flex: 1;
+            background: rgba(17, 24, 39, 0.3);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            overflow-y: auto;
+        }
+
+        .sidebar-section-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .var-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .var-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .var-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: #f472b6;
+            cursor: pointer;
+            align-self: flex-start;
+            padding: 0.1rem 0.3rem;
+            background: rgba(244, 114, 182, 0.1);
+            border-radius: 0.25rem;
+            border: 1px solid rgba(244, 114, 182, 0.2);
+            transition: all 0.2s;
+        }
+
+        .var-name:hover {
+            background: rgba(244, 114, 182, 0.25);
+            border-color: rgba(244, 114, 182, 0.4);
+        }
+
+        .var-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            padding-left: 0.25rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            color: white;
+            padding: 0.6rem 1.25rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            box-shadow: 0 4px 14px var(--accent-glow);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Tester Panel View */
+        .tester-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            padding: 2rem;
+            gap: 2rem;
+            overflow: hidden;
+        }
+
+        .tester-form-panel {
+            flex: 1;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .tester-results-panel {
+            flex: 1;
+            background: rgba(17, 24, 39, 0.3);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .form-group.flex-1 {
+            flex: 1;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        input, select, textarea {
+            background: #080c14;
+            border: 1px solid var(--panel-border);
+            border-radius: 0.375rem;
+            color: var(--text-primary);
+            padding: 0.6rem 0.75rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 5px rgba(139, 92, 246, 0.3);
+        }
+
+        .headers-editor-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .headers-editor-row input {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+        }
+
+        .btn-text-action {
+            background: transparent;
+            border: none;
+            color: var(--accent-primary);
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            align-self: flex-start;
+            transition: color 0.2s;
+        }
+
+        .btn-text-action:hover {
+            color: #a78bfa;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--panel-bg);
+            border: 1px solid var(--accent-primary);
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            transform: translateY(150%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        .toast-success-icon {
+            color: var(--success);
+            font-size: 1.25rem;
+        }
+
+        .error-alert {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo-section">
+            <div class="logo-icon">α</div>
+            <div>
+                <h1 class="logo-title">Antigravity Over HTTP</h1>
+                <p class="logo-subtitle">API Webhook Endpoint Hub</p>
+            </div>
+        </div>
+        <nav>
+            <button class="nav-btn active" onclick="switchView('runs')">Executions Log</button>
+            <button class="nav-btn" onclick="switchView('editor')">Endpoints Config</button>
+            <button class="nav-btn" onclick="switchView('tester')">Endpoint Tester</button>
+        </nav>
+        <div>
+            <span class="tag" style="background: rgba(16, 185, 129, 0.1); color: var(--success); border-color: rgba(16, 185, 129, 0.25)">Active Server</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Executions view -->
+        <div id="runs-view" class="view-container active">
+            <div class="runs-layout">
+                <div class="runs-sidebar">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">Recent Executions</span>
+                        <button class="btn-action" onclick="clearRuns()">Clear All</button>
+                    </div>
+                    <div class="runs-list" id="runs-list-container">
+                        <!-- Run items will load here -->
+                    </div>
+                </div>
+                
+                <div class="runs-detail" id="runs-detail-container">
+                    <div class="empty-state">
+                        <span class="empty-icon">🗂️</span>
+                        <h3>No Execution Selected</h3>
+                        <p>Select an execution run from the left list to see complete logs, prompt context, and agent thoughts.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Config Editor view -->
+        <div id="editor-view" class="view-container">
+            <div class="editor-container">
+                <div class="editor-header">
+                    <div>
+                        <h2>Endpoints Configuration</h2>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">Define GET/POST endpoints, Jinja2 prompts, capacities, and model options. Hot-reloads on save.</p>
+                    </div>
+                    <button class="btn-primary" onclick="saveConfig()">
+                        <span>💾</span> Save & Hot-Reload
+                    </button>
+                </div>
+                
+                <div class="editor-workspace">
+                    <div class="editor-panel">
+                        <div class="editor-panel-header">
+                            <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--text-secondary)">endpoints.yaml</span>
+                        </div>
+                        <div class="editor-textarea-wrapper">
+                            <textarea id="config-textarea" class="editor-textarea" spellcheck="false"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="editor-sidebar">
+                        <h3 class="sidebar-section-title">Template Variables</h3>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Click a variable to insert it into the prompt template editor.</p>
+                        
+                        <ul class="var-list">
+                            <li class="var-item">
+                                <span class="var-name" onclick="insertVariable('{{ json | tojson }}')">{{ json }}</span>
+                                <span class="var-desc">Parsed body JSON object. Use filters like <code>| tojson</code> or iterate.</span>
+                            </li>
+                            <li class="var-item">
+                                <span class="var-name" onclick="insertVariable('{{ query_params }}')">{{ query_params }}</span>
+                                <span class="var-desc">Dictionary of parsed URL query parameters.</span>
+                            </li>
+                            <li class="var-item">
+                                <span class="var-name" onclick="insertVariable('{{ query_string }}')">{{ query_string }}</span>
+                                <span class="var-desc">Raw unparsed query string of the request.</span>
+                            </li>
+                            <li class="var-item">
+                                <span class="var-name" onclick="insertVariable('{{ path_params }}')">{{ path_params }}</span>
+                                <span class="var-desc">Extracted path parameters (e.g. <code>path_params.id</code>).</span>
+                            </li>
+                            <li class="var-item">
+                                <span class="var-name" onclick="insertVariable('{{ body }}')">{{ body }}</span>
+                                <span class="var-desc">Raw body string of the HTTP request.</span>
+                            </li>
+                            <li class="var-item">
+                                <span class="var-name" onclick="insertVariable('{{ headers }}')">{{ headers }}</span>
+                                <span class="var-desc">Dictionary of request headers (all lowercased keys).</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Endpoint Tester view -->
+        <div id="tester-view" class="view-container">
+            <div class="tester-container">
+                <div class="tester-form-panel">
+                    <h2>Trigger simulated request</h2>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 0.5rem;">Test endpoint templates by simulating request structures locally.</p>
+                    
+                    <div class="form-row">
+                        <div class="form-group" style="width: 120px;">
+                            <label for="test-method">Method</label>
+                            <select id="test-method" onchange="toggleBodyInput()">
+                                <option value="GET">GET</option>
+                                <option value="POST" selected>POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                            </select>
+                        </div>
+                        <div class="form-group flex-1">
+                            <label for="test-path">Path</label>
+                            <input type="text" id="test-path" placeholder="/webhooks/example?token=xyz" value="/webhooks/example">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Headers</label>
+                        <div id="headers-list">
+                            <div class="headers-editor-row">
+                                <input type="text" placeholder="Key" value="Content-Type" style="flex: 1;">
+                                <input type="text" placeholder="Value" value="application/json" style="flex: 2;">
+                                <button class="btn-action" style="padding: 0.5rem;" onclick="removeHeaderRow(this)">✕</button>
+                            </div>
+                        </div>
+                        <button class="btn-text-action" onclick="addHeaderRow()">+ Add Header</button>
+                    </div>
+                    
+                    <div class="form-group" id="test-body-group">
+                        <label for="test-body">Body</label>
+                        <textarea id="test-body" style="height: 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;" placeholder='{ "event": "push", "ref": "refs/heads/main" }'>{
+  "event": "push",
+  "repository": {
+    "name": "AntigravityOverHttp"
+  }
+}</textarea>
+                    </div>
+
+                    <button class="btn-primary" style="justify-content: center; margin-top: 1rem;" onclick="runTester()">
+                        <span>⚡</span> Run Simulated Trigger
+                    </button>
+                </div>
+                
+                <div class="tester-results-panel">
+                    <h2>Execution Result</h2>
+                    <div id="tester-result-content" style="flex: 1; display: flex; flex-direction: column; justify-content: center; color: var(--text-muted); text-align: center;">
+                        <span>Click "Run Simulated Trigger" to view agent execution live.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" class="toast">
+        <span class="toast-success-icon">✓</span>
+        <span id="toast-message">Configuration saved and reloaded!</span>
+    </div>
+
+    <script>
+        let currentActiveView = 'runs';
+        let selectedRunId = null;
+        let runsList = [];
+        let autoRefreshTimer = null;
+
+        // View management
+        function switchView(viewId) {
+            document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`${viewId}-view`).classList.add('active');
+            
+            // Find correct nav button and make it active
+            const btns = document.querySelectorAll('.nav-btn');
+            if (viewId === 'runs') btns[0].classList.add('active');
+            else if (viewId === 'editor') btns[1].classList.add('active');
+            else if (viewId === 'tester') btns[2].classList.add('active');
+
+            currentActiveView = viewId;
+            
+            if (viewId === 'editor') {
+                loadConfig();
+            }
+        }
+
+        // Variable insertions in Editor
+        function insertVariable(text) {
+            const textarea = document.getElementById('config-textarea');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const currentText = textarea.value;
+            textarea.value = currentText.substring(0, start) + text + currentText.substring(end);
+            textarea.focus();
+            textarea.selectionStart = textarea.selectionEnd = start + text.length;
+        }
+
+        // Add header row in Tester
+        function addHeaderRow() {
+            const container = document.getElementById('headers-list');
+            const row = document.createElement('div');
+            row.className = 'headers-editor-row';
+            row.innerHTML = `
+                <input type="text" placeholder="Key" style="flex: 1;">
+                <input type="text" placeholder="Value" style="flex: 2;">
+                <button class="btn-action" style="padding: 0.5rem;" onclick="removeHeaderRow(this)">✕</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function removeHeaderRow(btn) {
+            btn.parentElement.remove();
+        }
+
+        function toggleBodyInput() {
+            const method = document.getElementById('test-method').value;
+            const group = document.getElementById('test-body-group');
+            if (method === 'GET') {
+                group.style.display = 'none';
+            } else {
+                group.style.display = 'flex';
+            }
+        }
+
+        // Show Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Copy utility
+        function copyToClipboard(elementId, btn) {
+            const el = document.getElementById(elementId);
+            const text = el.innerText || el.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const oldText = btn.innerText;
+                btn.innerText = 'Copied!';
+                setTimeout(() => { btn.innerText = oldText; }, 2000);
+            });
+        }
+
+        // API Requests: Load configuration
+        async function loadConfig() {
+            try {
+                const response = await fetch('/dashboard/api/config');
+                const data = await response.json();
+                document.getElementById('config-textarea').value = data.config;
+            } catch (err) {
+                console.error("Failed to load configuration:", err);
+            }
+        }
+
+        // Save configuration
+        async function saveConfig() {
+            const configText = document.getElementById('config-textarea').value;
+            try {
+                const response = await fetch('/dashboard/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ config: configText })
+                });
+                const result = await response.json();
+                if (result.status === 'SUCCESS') {
+                    showToast("Configuration saved and reloaded!");
+                } else {
+                    alert("Error saving configuration: " + result.error);
+                }
+            } catch (err) {
+                alert("Network error: " + err.message);
+            }
+        }
+
+        // Fetch list of runs
+        async function loadRuns(silently = false) {
+            try {
+                const response = await fetch('/dashboard/api/runs');
+                const data = await response.json();
+                runsList = data.runs;
+                
+                renderRunsList();
+                
+                // If a run is selected, reload its details to check for status updates
+                if (selectedRunId) {
+                    // Find if the currently selected run is running
+                    const selectedRun = runsList.find(r => r.id === selectedRunId);
+                    if (selectedRun && !silently) {
+                        selectRun(selectedRunId, true);
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to fetch runs:", err);
+            }
+        }
+
+        // Render Sidebar runs list
+        function renderRunsList() {
+            const container = document.getElementById('runs-list-container');
+            if (runsList.length === 0) {
+                container.innerHTML = `<div style="text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.9rem;">No executions recorded yet.</div>`;
+                return;
+            }
+            
+            container.innerHTML = runsList.map(run => {
+                const date = new Date(run.timestamp);
+                const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const selectedClass = run.id === selectedRunId ? 'selected' : '';
+                const methodLower = run.method.toLowerCase();
+                
+                let statusClass = 'status-pending';
+                if (run.status === 'SUCCESS') statusClass = 'status-success';
+                else if (run.status === 'FAILED') statusClass = 'status-failed';
+                else if (run.status === 'RUNNING') statusClass = 'status-running';
+
+                return `
+                    <div class="run-item ${selectedClass}" onclick="selectRun('${run.id}')">
+                        <div class="run-item-top">
+                            <div class="run-method-path">
+                                <span class="method-badge ${methodLower}">${run.method}</span>
+                                <span class="run-path" title="${run.path}">${run.path}</span>
+                            </div>
+                            <span class="run-status-badge ${statusClass}">${run.status}</span>
+                        </div>
+                        <div class="run-item-meta">
+                            <span>${timeStr}</span>
+                            <span>${run.execution_time ? run.execution_time.toFixed(2) + 's' : '--'}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Select a run to view details
+        async function selectRun(runId, silently = false) {
+            selectedRunId = runId;
+            
+            // Mark correct element as selected in UI
+            document.querySelectorAll('.run-item').forEach(el => el.classList.remove('selected'));
+            renderRunsList(); // Re-render to show selection
+            
+            try {
+                const response = await fetch(`/dashboard/api/runs/${runId}`);
+                const data = await response.json();
+                const run = data.run;
+                
+                if (!run) return;
+                
+                const container = document.getElementById('runs-detail-container');
+                const date = new Date(run.timestamp).toLocaleString();
+                
+                let statusClass = 'status-pending';
+                if (run.status === 'SUCCESS') statusClass = 'status-success';
+                else if (run.status === 'FAILED') statusClass = 'status-failed';
+                else if (run.status === 'RUNNING') statusClass = 'status-running';
+
+                let requestParamsStr = "{}";
+                try {
+                    requestParamsStr = JSON.stringify(JSON.parse(run.request_params), null, 2);
+                } catch (e) {}
+
+                container.innerHTML = `
+                    <div class="detail-header">
+                        <div class="detail-title-section">
+                            <h2>
+                                <span class="method-badge ${run.method.toLowerCase()}" style="font-size: 1rem; padding: 0.3rem 0.6rem;">${run.method}</span>
+                                <span>${run.path}</span>
+                            </h2>
+                            <div class="detail-meta-grid">
+                                <div class="meta-card">
+                                    <div class="meta-label">Execution ID</div>
+                                    <div class="meta-value" style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;">${run.id}</div>
+                                </div>
+                                <div class="meta-card">
+                                    <div class="meta-label">Status</div>
+                                    <div class="meta-value">
+                                        <span class="run-status-badge ${statusClass}" style="display: inline-flex; width: fit-content;">${run.status}</span>
+                                    </div>
+                                </div>
+                                <div class="meta-card">
+                                    <div class="meta-label">Time Started</div>
+                                    <div class="meta-value" style="font-size: 0.8rem;">${date}</div>
+                                </div>
+                                <div class="meta-card">
+                                    <div class="meta-label">Execution Duration</div>
+                                    <div class="meta-value">${run.execution_time ? run.execution_time.toFixed(3) + ' seconds' : 'Pending...'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${run.error ? `
+                    <div style="margin-bottom: 1.5rem;">
+                        <h3 style="color: #fca5a5; font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.25rem;">⚠️ Execution Error</h3>
+                        <div class="error-alert">${run.error}</div>
+                    </div>
+                    ` : ''}
+
+                    <div class="section-card">
+                        <div class="section-header" onclick="toggleSection('sec-params')">
+                            <h3>📥 Incoming Request Context</h3>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Expand/Collapse</span>
+                        </div>
+                        <div id="sec-params" class="section-content">
+                            <div class="code-block" id="block-params">
+                                <button class="copy-btn" onclick="copyToClipboard('block-params', this)">Copy</button>${requestParamsStr}</div>
+                        </div>
+                    </div>
+
+                    <div class="section-card">
+                        <div class="section-header" onclick="toggleSection('sec-prompt')">
+                            <h3>📝 Rendered Jinja2 Prompt</h3>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Expand/Collapse</span>
+                        </div>
+                        <div id="sec-prompt" class="section-content">
+                            <div class="code-block" id="block-prompt" style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; background: #0c111d; border-color: rgba(139, 92, 246, 0.2)">
+                                <button class="copy-btn" onclick="copyToClipboard('block-prompt', this)">Copy</button>${escapeHtml(run.prompt)}</div>
+                        </div>
+                    </div>
+
+                    ${run.thoughts ? `
+                    <div class="section-card">
+                        <div class="section-header" onclick="toggleSection('sec-thoughts')">
+                            <h3>🧠 Agent Thoughts / Reasoning</h3>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Expand/Collapse</span>
+                        </div>
+                        <div id="sec-thoughts" class="section-content">
+                            <div class="code-block" id="block-thoughts" style="color: #a78bfa; background: #0c0f1d; border-color: rgba(139, 92, 246, 0.15)">
+                                <button class="copy-btn" onclick="copyToClipboard('block-thoughts', this)">Copy</button>${escapeHtml(run.thoughts)}</div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div class="section-card">
+                        <div class="section-header" onclick="toggleSection('sec-response')">
+                            <h3>📤 Final Agent Response</h3>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Expand/Collapse</span>
+                        </div>
+                        <div id="sec-response" class="section-content">
+                            <div class="code-block" id="block-response" style="font-family: inherit; font-size: 1rem; color: #f3f4f6; background: #0b0f19; border-color: rgba(255, 255, 255, 0.15)">
+                                <button class="copy-btn" onclick="copyToClipboard('block-response', this)">Copy</button>${run.response ? escapeHtml(run.response) : '<span style="color: var(--text-muted); font-style: italic;">No response generated. Execution might be running or failed.</span>'}</div>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                console.error("Failed to load run details:", err);
+            }
+        }
+
+        // Section collapsible toggles
+        function toggleSection(id) {
+            const content = document.getElementById(id);
+            if (content.style.display === 'none') {
+                content.style.display = 'block';
+            } else {
+                content.style.display = 'none';
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Clear runs history
+        async function clearRuns() {
+            if (!confirm("Are you sure you want to clear the entire execution logs history?")) return;
+            try {
+                const response = await fetch('/dashboard/api/runs/clear', { method: 'POST' });
+                const result = await response.json();
+                if (result.status === 'SUCCESS') {
+                    selectedRunId = null;
+                    document.getElementById('runs-detail-container').innerHTML = `
+                        <div class="empty-state">
+                            <span class="empty-icon">🗂️</span>
+                            <h3>No Execution Selected</h3>
+                            <p>Select an execution run from the left list to see complete logs, prompt context, and agent thoughts.</p>
+                        </div>
+                    `;
+                    loadRuns();
+                    showToast("Runs history cleared!");
+                }
+            } catch (err) {
+                alert("Network error: " + err.message);
+            }
+        }
+
+        // Run Simulated trigger tester
+        async function runTester() {
+            const method = document.getElementById('test-method').value;
+            const path = document.getElementById('test-path').value;
+            const body = document.getElementById('test-body').value;
+            
+            // Gather headers
+            const headerRows = document.querySelectorAll('.headers-editor-row');
+            const headers = {};
+            headerRows.forEach(row => {
+                const inputs = row.querySelectorAll('input');
+                const key = inputs[0].value.trim();
+                const value = inputs[1].value.trim();
+                if (key) {
+                    headers[key] = value;
+                }
+            });
+
+            const resultsContainer = document.getElementById('tester-result-content');
+            resultsContainer.innerHTML = `
+                <div class="empty-state">
+                    <span style="font-size: 2.5rem; animation: pulse-dot 1s infinite;">⚡</span>
+                    <h3>Simulating request...</h3>
+                    <p>Submitting query to matches and running agent. Please stand by...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/dashboard/api/test-trigger', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        method: method,
+                        path: path,
+                        headers: headers,
+                        body: body
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'ERROR') {
+                    resultsContainer.innerHTML = `
+                        <h3 style="color: #fca5a5; margin-bottom: 0.5rem;">⚠️ Request Failed</h3>
+                        <div class="error-alert">${result.error}</div>
+                    `;
+                    return;
+                }
+
+                // If success, display the agent execution result nicely
+                let requestParamsStr = "{}";
+                try {
+                    requestParamsStr = JSON.stringify(result.context, null, 2);
+                } catch (e) {}
+
+                resultsContainer.innerHTML = `
+                    <div style="text-align: left; display: flex; flex-direction: column; gap: 1rem; width: 100%;">
+                        <div class="detail-header" style="padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
+                            <div>
+                                <h3 style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="method-badge ${result.context.method.toLowerCase()}">${result.context.method}</span>
+                                    <span>${result.context.path}</span>
+                                </h3>
+                                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Run ID: <code style="color: #a78bfa;">${result.run_id}</code> | Time: ${result.execution_time ? result.execution_time.toFixed(2) + 's' : '--'}</p>
+                            </div>
+                        </div>
+
+                        ${result.agent_success ? '' : `
+                        <div>
+                            <h4 style="color: #fca5a5; font-size: 0.85rem; margin-bottom: 0.25rem;">Execution Error</h4>
+                            <div class="error-alert">${result.agent_error}</div>
+                        </div>
+                        `}
+
+                        <div>
+                            <h4 style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.25rem;">Generated Prompt</h4>
+                            <div class="code-block" style="font-size: 0.8rem; max-height: 150px; overflow-y: auto;">${escapeHtml(result.prompt)}</div>
+                        </div>
+
+                        ${result.thoughts ? `
+                        <div>
+                            <h4 style="color: #a78bfa; font-size: 0.85rem; margin-bottom: 0.25rem;">Thoughts</h4>
+                            <div class="code-block" style="font-size: 0.8rem; color: #c084fc; max-height: 120px; overflow-y: auto;">${escapeHtml(result.thoughts)}</div>
+                        </div>
+                        ` : ''}
+
+                        <div>
+                            <h4 style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.25rem;">Agent Response</h4>
+                            <div class="code-block" style="font-family: inherit; font-size: 0.95rem; border-color: rgba(139, 92, 246, 0.3); background: #0b0f19;">${result.response ? escapeHtml(result.response) : '<span style="color: var(--text-muted); font-style: italic;">No response generated.</span>'}</div>
+                        </div>
+                    </div>
+                `;
+                
+                // Reload runs log history so the tester runs appear there too
+                loadRuns(true);
+
+            } catch (err) {
+                resultsContainer.innerHTML = `
+                    <h3 style="color: #fca5a5; margin-bottom: 0.5rem;">⚠️ Connection Error</h3>
+                    <div class="error-alert">${err.message}</div>
+                `;
+            }
+        }
+
+        // Initialize view
+        loadRuns();
+        
+        // Auto-refresh runs list when viewing executions to keep statuses up-to-date
+        autoRefreshTimer = setInterval(() => {
+            if (currentActiveView === 'runs') {
+                loadRuns(true);
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
