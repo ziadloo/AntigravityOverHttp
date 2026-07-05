@@ -9,7 +9,7 @@ An HTTP gateway and developer dashboard for executing Google's Antigravity AI ag
 - **Dynamic Route Matching**: Supports matching patterns like `/status/{service}` or `/webhooks/:source` and extracts path parameters automatically.
 - **Rich Jinja2 Context**: Injects `headers`, `query_params`, `query_string`, `body`, `json` (parsed), and `path_params` directly into your prompt templates.
 - **Developer Dashboard**: High-fidelity dark mode interface to view executions log history, duration metrics, agent thoughts/reasoning, and final outputs.
-- **Hot-Reload Config Editor**: Modify your `endpoints.yaml` rules directly in the browser. Saving instantly compiles and applies updates without restarting the server.
+- **Hot-Reload Config Editor**: Modify your `config.yaml` rules directly in the browser. Saving instantly compiles and applies updates without restarting the server.
 - **Simulated Endpoint Tester**: Trigger and debug requests directly from the dashboard to preview agent behavior.
 - **Flexible Execution Modes**: Run agents synchronously (`sync` returns text response) or asynchronously (`background` launches tasks and returns a tracking `run_id`).
 
@@ -19,7 +19,7 @@ An HTTP gateway and developer dashboard for executing Google's Antigravity AI ag
 
 - `server.py`: FastAPI server handling dynamic routing, Jinja2 rendering, and the dashboard API.
 - `database.py`: SQLite logging database (`runs.db`) storing request history and agent execution details.
-- `endpoints.yaml`: Configuration file for routing patterns and agent specifications.
+- `config.yaml`: Configuration file for routing patterns and agent specifications.
 - `templates/dashboard.html`: The glassmorphic web dashboard interface.
 - `requirements.txt`: Python package dependencies list.
 
@@ -37,7 +37,7 @@ pip install -r requirements.txt
 
 ### 2. Configure Credentials
 
-Depending on the `backend` option specified in `endpoints.yaml`, authentication is handled differently:
+Depending on the `backend` option specified in `config.yaml`, authentication is handled differently:
 
 #### Option A: CLI Backend (`backend: cli` - Default / Recommended)
 This mode executes requests by invoking your local pre-authenticated `agy` CLI binary. 
@@ -50,7 +50,7 @@ This mode uses the `google.antigravity` Python SDK library. It requires a Gemini
    ```bash
    export GEMINI_API_KEY="your-api-key-here"
    ```
-2. **Configuration File**: Specify it at the top level of `endpoints.yaml` (or per endpoint):
+2. **Configuration File**: Specify it at the top level of `config.yaml` (or per endpoint):
    ```yaml
    api_key: "your-api-key-here"
    ```
@@ -58,10 +58,16 @@ This mode uses the `google.antigravity` Python SDK library. It requires a Gemini
 
 ### 3. Run the Server
 
-Start the FastAPI application:
+Start the FastAPI application. By default, it will load the local `config.yaml`:
 
 ```bash
 python3 server.py
+```
+
+You can optionally specify a custom configuration file as a command-line argument using `--config` (or `-c`):
+
+```bash
+python3 server.py --config my_custom_config.yaml
 ```
 
 The server will start on `http://localhost:8000`. 
@@ -82,7 +88,7 @@ Open `http://localhost:8000` in your web browser. You'll see:
 
 ---
 
-## Configuration Schema (`endpoints.yaml`)
+## Configuration Schema (`config.yaml`)
 
 Define your API mapping rule list under the `endpoints` array:
 

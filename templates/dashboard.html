@@ -530,7 +530,7 @@
             flex: 1;
             gap: 1.5rem;
             overflow: hidden;
-            height: 100%;
+            min-height: 0;
         }
 
         .editor-panel {
@@ -542,6 +542,7 @@
             border-radius: 0.75rem;
             overflow: hidden;
             box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            min-height: 0;
         }
 
         .editor-panel-header {
@@ -557,11 +558,12 @@
             position: relative;
             flex: 1;
             display: flex;
+            flex-direction: column;
         }
 
         .editor-textarea {
             width: 100%;
-            height: 100%;
+            flex: 1;
             border: none;
             background: #080c14;
             color: #d1d5db;
@@ -853,7 +855,7 @@
                 <div class="editor-workspace">
                     <div class="editor-panel">
                         <div class="editor-panel-header">
-                            <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--text-secondary)">endpoints.yaml</span>
+                            <span id="config-filename-label" style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--text-secondary)">config.yaml</span>
                         </div>
                         <div class="editor-textarea-wrapper">
                             <textarea id="config-textarea" class="editor-textarea" spellcheck="false"></textarea>
@@ -1045,12 +1047,14 @@
             });
         }
 
-        // API Requests: Load configuration
         async function loadConfig() {
             try {
                 const response = await fetch('/dashboard/api/config');
                 const data = await response.json();
                 document.getElementById('config-textarea').value = data.config;
+                if (data.filename) {
+                    document.getElementById('config-filename-label').innerText = data.filename;
+                }
             } catch (err) {
                 console.error("Failed to load configuration:", err);
             }

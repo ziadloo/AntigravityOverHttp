@@ -6,8 +6,20 @@ import uuid
 import yaml
 import inspect
 import asyncio
+import argparse
 from typing import Optional, List, Dict, Any
 from urllib.parse import urlparse, parse_qs
+
+# Parse custom command line arguments. We use parse_known_args() so uvicorn's hot-reload arguments do not cause errors.
+parser = argparse.ArgumentParser(description="Antigravity over HTTP Gateway")
+parser.add_argument(
+    "--config", "-c",
+    type=str,
+    default="config.yaml",
+    help="Path to the YAML configuration file (default: config.yaml)"
+)
+args, _ = parser.parse_known_args()
+CONFIG_FILEPATH = args.config
 
 from fastapi import FastAPI, Request, HTTPException, Depends
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -59,7 +71,7 @@ def render_prompt(template_str: str, context: dict) -> str:
 
 # Class to manage configuration hot-reloading
 class ConfigManager:
-    def __init__(self, filepath="endpoints.yaml"):
+    def __init__(self, filepath="config.yaml"):
         self.filepath = filepath
         self.last_mtime = 0
         self.config = {}
@@ -124,7 +136,7 @@ class ConfigManager:
         return None, {}
 
 # Instantiate global config manager
-config_manager = ConfigManager()
+config_manager = ConfigManager(filepath=CONFIG_FILEPATH)
 
 # Background task executor for Antigravity Agent runs
 async def run_agent_task(
@@ -141,6 +153,14 @@ async def run_agent_task(
     if backend == "cli":
         # Execute using agy CLI!
         cmd = ["agy"]
+        
+        # Read custom CLI arguments from configuration
+        cli_args = config_manager.config.get("cli_args", [])
+        if isinstance(cli_args, list):
+            for arg in cli_args:
+                if arg:
+                    cmd.append(str(arg))
+                    
         if model_name:
             cmd.extend(["--model", model_name])
         cmd.extend(["--print", prompt])
@@ -335,12 +355,12 @@ async def clear_runs():
 
 @app.get("/dashboard/api/config")
 async def get_config():
-    filepath = "endpoints.yaml"
+    filepath = config_manager.filepath
     content = ""
     if os.path.exists(filepath):
         with open(filepath, "r") as f:
             content = f.read()
-    return {"config": content}
+    return {"config": content, "filename": os.path.basename(filepath)}
 
 @app.post("/dashboard/api/config")
 async def save_config(req: SaveConfigRequest):
@@ -348,7 +368,7 @@ async def save_config(req: SaveConfigRequest):
         # Validate that the text is valid YAML
         yaml.safe_load(req.config)
         
-        with open("endpoints.yaml", "w") as f:
+        with open(config_manager.filepath, "w") as f:
             f.write(req.config)
             
         # Trigger reload immediately
@@ -611,17 +631,18 @@ if __name__ == "__main__":
     host = "0.0.0.0"
     port = 8000
 
-    if os.path.exists("endpoints.yaml"):
+    # Load host and port dynamically from the parsed config file
+    if os.path.exists(CONFIG_FILEPATH):
         try:
-            with open("endpoints.yaml", "r") as f:
+            with open(CONFIG_FILEPATH, "r") as f:
                 cfg = yaml.safe_load(f) or {}
                 server_cfg = cfg.get("server", {})
                 host = server_cfg.get("host", host)
                 port = int(server_cfg.get("port", port))
         except Exception as e:
-            print(f"Error loading bind IP/port from endpoints.yaml: {e}")
+            print(f"Error loading bind IP/port from {CONFIG_FILEPATH}: {e}")
 
-    print(f"Starting server on {host}:{port}...")
+    print(f"Starting server on {host}:{port} using configuration: {CONFIG_FILEPATH}...")
     # Enable hot-reloading for development
     uvicorn.run("server:app", host=host, port=port, reload=True)
 

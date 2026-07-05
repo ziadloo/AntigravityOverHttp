@@ -14,6 +14,10 @@ backend: cli
 # Global API Key (Optional, only used if backend is "sdk"). If empty, the GEMINI_API_KEY environment variable is used.
 api_key: ""
 
+# Additional command line arguments to pass to the 'agy' binary (only used when backend is "cli").
+# e.g., ["--dangerously-skip-permissions"]
+cli_args: []
+
 
 
 # List of endpoints to expose
@@ -22,7 +26,7 @@ endpoints:
     path: /webhooks/example
     # Supported modes: "sync" (waits for agent execution and returns text) or "background" (returns immediately with run details)
     mode: sync
-    model: gemini-2.5-flash
+    model: Gemini 3.5 Flash (Medium)
     prompt: |
       You are an assistant receiving a webhook payload.
       Analyze this JSON payload and summarize the event.
@@ -34,7 +38,7 @@ endpoints:
   - method: GET
     path: /greet/{name}
     mode: sync
-    model: gemini-2.5-flash
+    model: Gemini 3.5 Flash (Medium)
     prompt: |
       Hello agent. You are greeting a user named {{ path_params.name }}.
       The query string was: {{ query_string }}
@@ -45,7 +49,7 @@ endpoints:
   - method: POST
     path: /run-task
     mode: background
-    model: gemini-2.5-flash
+    model: Gemini 3.5 Flash (Medium)
     prompt: |
       You are given a task to execute on the local system.
       The task description from the post body is:
